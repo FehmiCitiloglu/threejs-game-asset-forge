@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Three.js Game Asset Forge — AI + Blender-Style Studio</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- LEFT SIDEBAR: Asset Catalog, Scene Outliner & Viewport Helpers -->
+      <aside class="sidebar sidebar-left">
+        <header class="brand-header">
+          <div class="brand-badge">3D</div>
+          <div>
+            <h1>Asset Forge</h1>
+            <p>Antigravity + Human Studio</p>
+          </div>
+        </header>
+
+        <section class="panel-section">
+          <div class="section-title">ASSET CATALOG</div>
+          <div id="asset-list" class="asset-list"></div>
+        </section>
+
+        <section class="panel-section outliner-section">
+          <div class="section-header-inline">
+            <div class="section-title">OUTLINER (SCENE TREE)</div>
+            <span id="outliner-count" class="muted-tag">0 nodes</span>
+          </div>
+          <div id="outliner-tree" class="outliner-tree"></div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-title">VIEWPORT &amp; SCALE HELPERS</div>
+          <div class="control-group">
+            <select id="shading-mode" class="select-input" title="Shading Mode">
+              <option value="pbr">Shading: PBR Studio Lit</option>
+              <option value="wireframe">Shading: PBR + Wireframe</option>
+              <option value="uv-checker">Shading: UV0 Texel Checker</option>
+              <option value="normals">Shading: Vertex Normals</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <select id="lighting-preset" class="select-input" title="Lighting Environment">
+              <option value="studio">Lighting: Neutral Studio</option>
+              <option value="daylight">Lighting: Outdoor Sun &amp; Sky</option>
+              <option value="dark-vfx">Lighting: Dark Arena (VFX / Glow)</option>
+            </select>
+          </div>
+
+          <div class="helper-grid">
+            <label class="checkbox-row">
+              <input type="checkbox" id="toggle-grid" checked />
+              <span>1m/10cm Grid</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="toggle-mannequin" checked />
+              <span>1.80m Human</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="toggle-axes" checked />
+              <span>+Z Front Pivot</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="toggle-colliders" checked />
+              <span>Colliders</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="toggle-sockets" checked />
+              <span>Sockets</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="toggle-bbox" />
+              <span>Bounds Box</span>
+            </label>
+          </div>
+        </section>
+      </aside>
+
+      <!-- CENTER COLUMN: Top Blender Toolbar + 3D Viewport + Bottom Keyframe Timeline -->
+      <main class="center-workspace">
+        <!-- Top Modeling & Camera Toolbar -->
+        <div class="top-toolbar">
+          <div class="tool-cluster" title="Transform Gizmo Tools">
+            <button id="tool-select" class="tool-btn" type="button" title="Select Only (Q)">
+              Select <kbd>Q</kbd>
+            </button>
+            <button id="tool-translate" class="tool-btn active" type="button" title="Move / Grab (G / W)">
+              Move <kbd>G</kbd>
+            </button>
+            <button id="tool-rotate" class="tool-btn" type="button" title="Rotate (R / E)">
+              Rotate <kbd>R</kbd>
+            </button>
+            <button id="tool-scale" class="tool-btn" type="button" title="Scale (S / T)">
+              Scale <kbd>S</kbd>
+            </button>
+            <button id="tool-space" class="tool-btn" type="button" title="Toggle Local / World Gizmo Space">
+              Local
+            </button>
+            <button id="tool-snap" class="tool-btn" type="button" title="Grid &amp; Angle Snapping (0.1m / 15°)">
+              Snap
+            </button>
+          </div>
+
+          <div class="tool-cluster">
+            <select id="add-node-select" class="select-input select-compact" title="Kitbash Add Object">
+              <option value="">+ Add Part / Socket...</option>
+              <optgroup label="3D Primitives (Kitbash)">
+                <option value="box">+ Box Mesh</option>
+                <option value="cylinder">+ Cylinder Mesh</option>
+                <option value="sphere">+ Sphere Mesh</option>
+                <option value="capsule">+ Capsule Mesh</option>
+                <option value="cone">+ Cone Mesh</option>
+                <option value="torus">+ Torus Mesh</option>
+              </optgroup>
+              <optgroup label="Game Engine Helpers">
+                <option value="socket">+ Attachment Socket (SOCKET_*)</option>
+                <option value="collider-box">+ Box Collider (UBX_*)</option>
+                <option value="collider-sphere">+ Sphere Collider (USP_*)</option>
+              </optgroup>
+              <optgroup label="Exportable VFX Meshes">
+                <option value="vfx-slash">+ Slash Arc VFX Mesh</option>
+                <option value="vfx-ring">+ Shockwave Ring VFX Mesh</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="tool-cluster" title="Blender Camera Views">
+            <button id="view-front" class="tool-btn" type="button" title="Front View +Z (1)">Front</button>
+            <button id="view-right" class="tool-btn" type="button" title="Right View +X (3)">Right</button>
+            <button id="view-top" class="tool-btn" type="button" title="Top View +Y (7)">Top</button>
+            <button id="view-ortho" class="tool-btn" type="button" title="Toggle Perspective / Orthographic (5)">
+              Persp
+            </button>
+            <button id="view-quad" class="tool-btn" type="button" title="4-Up Quad Inspection View">
+              4-View
+            </button>
+            <button id="btn-frame-camera" class="tool-btn" type="button" title="Frame Selected / Asset (F)">
+              Frame <kbd>F</kbd>
+            </button>
+          </div>
+
+          <div class="tool-cluster tool-cluster-right">
+            <button id="btn-undo" class="tool-btn" type="button" title="Undo (Ctrl+Z)" disabled>↶</button>
+            <button id="btn-redo" class="tool-btn" type="button" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
+            <button id="btn-snapshot" class="tool-btn" type="button" title="Save PNG Snapshot to exports/snapshots/">
+              📷 Snapshot
+            </button>
+            <button id="btn-copy-ai" class="tool-btn" type="button" title="Copy Human Override Brief for Antigravity">
+              📋 AI Brief
+            </button>
+            <button id="btn-save-override" class="tool-btn tool-btn-save" type="button" title="Save Edits to Project (Ctrl+S)">
+              💾 Save <kbd>⌘S</kbd>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D WebGL Viewport -->
+        <div class="viewport-area">
+          <div id="canvas-container" class="canvas-container"></div>
+
+          <!-- Quad-View Overlay Labels (shown only when 4-View is active) -->
+          <div id="quad-overlay" class="quad-overlay hidden">
+            <div class="quad-line-h"></div>
+            <div class="quad-line-v"></div>
+            <span class="quad-label q-tl">TOP (+Y Ortho)</span>
+            <span class="quad-label q-tr">PERSPECTIVE</span>
+            <span class="quad-label q-bl">FRONT (+Z Ortho)</span>
+            <span class="quad-label q-br">RIGHT (+X Ortho)</span>
+          </div>
+
+          <div class="hud-topbar">
+            <div class="hud-pill">
+              <span class="hud-label">Unity / glTF:</span>
+              <strong id="stat-dim-m">-</strong>
+            </div>
+            <div class="hud-pill">
+              <span class="hud-label">Unreal (cm):</span>
+              <strong id="stat-dim-cm">-</strong>
+            </div>
+            <div class="hud-pill">
+              <span class="hud-label">Selected:</span>
+              <strong id="stat-selected">None</strong>
+            </div>
+            <div id="toast-pill" class="hud-pill toast-pill hidden"></div>
+          </div>
+
+          <div class="hud-bottombar">
+            <span>Tris: <strong id="stat-tris">0</strong></span>
+            <span>Verts: <strong id="stat-verts">0</strong></span>
+            <span>Meshes: <strong id="stat-meshes">0</strong></span>
+            <span>Mats: <strong id="stat-mats">0</strong></span>
+            <span>Colliders: <strong id="stat-cols">0</strong></span>
+            <span>Sockets: <strong id="stat-sockets">0</strong></span>
+            <span>VFX: <strong id="stat-vfx">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Bottom Dock: Blender-Style Keyframe Timeline & Dope Sheet -->
+        <section class="timeline-dock">
+          <div class="timeline-toolbar">
+            <div class="tl-group">
+              <span class="section-title">TIMELINE</span>
+              <select id="tl-clip-select" class="select-input select-compact"></select>
+              <button id="tl-btn-new-clip" class="tool-btn" type="button" title="Create New Animation Clip">
+                + Clip
+              </button>
+              <button id="tl-btn-del-clip" class="tool-btn" type="button" title="Delete Active Clip">
+                ✕
+              </button>
+            </div>
+
+            <div class="tl-group">
+              <button id="tl-btn-play" class="tool-btn" type="button" title="Play / Pause (Space)">
+                ▶ Play
+              </button>
+              <button id="tl-btn-stop" class="tool-btn" type="button" title="Stop &amp; Reset">
+                ⏹
+              </button>
+              <button id="tl-btn-autokey" class="tool-btn" type="button" title="Auto-Keying: Record Gizmo Changes Automatically">
+                ● Auto
+              </button>
+              <button id="tl-btn-insert-key" class="tool-btn tool-btn-accent" type="button" title="Insert Keyframe on Selected Part (I)">
+                ◆ + Key <kbd>I</kbd>
+              </button>
+              <button id="tl-btn-delete-key" class="tool-btn" type="button" title="Delete Selected Keyframe" disabled>
+                Del Key
+              </button>
+            </div>
+
+            <div class="tl-group">
+              <label class="tl-inline-label">
+                Dur(s)
+                <input id="tl-duration-input" type="number" class="num-input num-compact" min="0.2" max="30" step="0.1" value="2.0" />
+              </label>
+              <select id="tl-interp-select" class="select-input select-compact" title="Keyframe Interpolation">
+                <option value="linear">Linear</option>
+                <option value="smooth">Smooth</option>
+                <option value="step">Step</option>
+              </select>
+              <select id="tl-speed-select" class="select-input select-compact" title="Playback Speed">
+                <option value="0.25">0.25x</option>
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="2">2.0x</option>
+              </select>
+              <label class="checkbox-row">
+                <input id="tl-loop-toggle" type="checkbox" checked />
+                <span>Loop</span>
+              </label>
+              <span id="tl-time-readout" class="tl-time-readout">0.00s / 2.0s (F0)</span>
+            </div>
+          </div>
+
+          <div class="timeline-scrubber-row">
+            <span class="scrubber-pad">SCRUBBER</span>
+            <input id="tl-scrubber" type="range" min="0" max="2" step="0.01" value="0" class="tl-scrubber" />
+          </div>
+
+          <div class="dopesheet-wrapper">
+            <div id="tl-playhead-line" class="tl-playhead-line"></div>
+            <div id="tl-dopesheet-rows" class="dopesheet-rows"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT SIDEBAR: Tabbed Inspector (Object/Material, Procedural Params, VFX, Engine Export) -->
+      <aside class="sidebar sidebar-right">
+        <nav class="inspector-tabs">
+          <button class="tab-btn active" data-tab="tab-object" type="button">Object</button>
+          <button class="tab-btn" data-tab="tab-params" type="button">Params</button>
+          <button class="tab-btn" data-tab="tab-vfx" type="button">VFX</button>
+          <button class="tab-btn" data-tab="tab-export" type="button">Export</button>
+        </nav>
+
+        <!-- TAB 1: Selected Object Transform, Modeling Ops & PBR Material Inspector -->
+        <div id="tab-object" class="tab-pane active">
+          <section class="panel-section">
+            <div class="section-header-inline">
+              <div class="section-title">SELECTED OBJECT (N-PANEL)</div>
+              <span id="insp-node-type" class="muted-tag">-</span>
+            </div>
+            <div id="insp-empty" class="muted-note">
+              3D sahneden veya sol Outliner listesinden bir parça ya da SOCKET seçin.
+            </div>
+
+            <div id="insp-transform-panel" class="hidden">
+              <div class="selected-title-row">
+                <strong id="insp-node-name">-</strong>
+              </div>
+
+              <div class="vec3-group">
+                <span class="field-label">Location (m)</span>
+                <div class="vec3-inputs">
+                  <label><span>X</span><input id="tf-pos-x" type="number" step="0.02" class="num-input" /></label>
+                  <label><span>Y</span><input id="tf-pos-y" type="number" step="0.02" class="num-input" /></label>
+                  <label><span>Z</span><input id="tf-pos-z" type="number" step="0.02" class="num-input" /></label>
+                </div>
+              </div>
+
+              <div class="vec3-group">
+                <span class="field-label">Rotation (deg)</span>
+                <div class="vec3-inputs">
+                  <label><span>X</span><input id="tf-rot-x" type="number" step="5" class="num-input" /></label>
+                  <label><span>Y</span><input id="tf-rot-y" type="number" step="5" class="num-input" /></label>
+                  <label><span>Z</span><input id="tf-rot-z" type="number" step="5" class="num-input" /></label>
+                </div>
+              </div>
+
+              <div class="vec3-group">
+                <span class="field-label">Scale</span>
+                <div class="vec3-inputs">
+                  <label><span>X</span><input id="tf-scl-x" type="number" step="0.05" class="num-input" /></label>
+                  <label><span>Y</span><input id="tf-scl-y" type="number" step="0.05" class="num-input" /></label>
+                  <label><span>Z</span><input id="tf-scl-z" type="number" step="0.05" class="num-input" /></label>
+                </div>
+              </div>
+
+              <div class="section-title" style="margin-top: 6px">GAME MODELING ACTIONS</div>
+              <div class="button-grid-2">
+                <button id="act-ground" class="btn btn-secondary btn-sm" type="button" title="Drop Selected Part Bottom to Y=0">
+                  Snap to Ground
+                </button>
+                <button id="act-mirror-x" class="btn btn-secondary btn-sm" type="button" title="Duplicate &amp; Mirror Across X Axis">
+                  Mirror X Clone
+                </button>
+                <button id="act-fit-collider" class="btn btn-secondary btn-sm" type="button" title="Create Fitted Box Collider Around Selected Part">
+                  Fit UBX Collider
+                </button>
+                <button id="act-reset-tf" class="btn btn-secondary btn-sm" type="button" title="Reset Transform Override">
+                  Reset Transform
+                </button>
+              </div>
+              <button id="act-delete-node" class="btn btn-danger btn-sm" type="button" style="margin-top: 4px">
+                Delete / Hide Selected Part (Del)
+              </button>
+            </div>
+          </section>
+
+          <section id="insp-material-section" class="panel-section hidden">
+            <div class="section-header-inline">
+              <div class="section-title">PBR MATERIAL INSPECTOR</div>
+              <span id="mat-slot-name" class="muted-tag">M_Default</span>
+            </div>
+
+            <div class="mat-row">
+              <label class="field-label" for="mat-color">Base Color</label>
+              <input id="mat-color" type="color" class="color-input" />
+            </div>
+
+            <div class="control-group">
+              <div class="slider-header">
+                <span class="field-label">Metalness</span>
+                <span id="mat-metal-val" class="muted-tag">0.50</span>
+              </div>
+              <input id="mat-metalness" type="range" min="0" max="1" step="0.01" />
+            </div>
+
+            <div class="control-group">
+              <div class="slider-header">
+                <span class="field-label">Roughness</span>
+                <span id="mat-rough-val" class="muted-tag">0.50</span>
+              </div>
+              <input id="mat-roughness" type="range" min="0" max="1" step="0.01" />
+            </div>
+
+            <div class="mat-row">
+              <label class="field-label" for="mat-emissive">Emissive Glow</label>
+              <input id="mat-emissive" type="color" class="color-input" />
+            </div>
+
+            <div class="control-group">
+              <div class="slider-header">
+                <span class="field-label">Emissive Intensity</span>
+                <span id="mat-emissive-val" class="muted-tag">1.0</span>
+              </div>
+              <input id="mat-emissive-int" type="range" min="0" max="6" step="0.1" />
+            </div>
+
+            <div class="helper-grid">
+              <label class="checkbox-row">
+                <input id="mat-flat" type="checkbox" />
+                <span>Flat Shade</span>
+              </label>
+              <label class="checkbox-row">
+                <input id="mat-double" type="checkbox" />
+                <span>Double Sided</span>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 2: Procedural Code Parameters & Override Reset -->
+        <div id="tab-params" class="tab-pane">
+          <section class="panel-section">
+            <div class="section-title">PROCEDURAL PARAMETERS</div>
+            <p id="asset-description" class="asset-desc"></p>
+            <div id="gui-container" class="gui-container"></div>
+            <button id="btn-reset-params" class="btn btn-secondary" type="button">
+              Reset Procedural Sliders
+            </button>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-title">HUMAN OVERRIDE STATUS</div>
+            <p id="override-summary" class="asset-desc">No manual overrides yet.</p>
+            <button id="btn-clear-overrides" class="btn btn-danger" type="button">
+              Revert All Manual Edits
+            </button>
+          </section>
+        </div>
+
+        <!-- TAB 3: Real-Time Game VFX Sandbox -->
+        <div id="tab-vfx" class="tab-pane">
+          <section class="panel-section">
+            <div class="section-title">ATTACH REAL-TIME VFX EMITTER</div>
+            <p class="asset-desc">
+              SOCKET_* veya parçalara canlı partikül efekti bağlayın. Ayarlar Unity/Unreal için
+              <code>.vfx.json</code> şeması olarak dışa aktarılır.
+            </p>
+            <div class="control-group">
+              <label class="field-label" for="vfx-preset-select">VFX Preset</label>
+              <select id="vfx-preset-select" class="select-input">
+                <option value="fire">🔥 Fire / Torch Flame</option>
+                <option value="sparks">✨ Sparks / Impact Burst</option>
+                <option value="smoke">💨 Smoke Plume</option>
+                <option value="muzzle-flash">💥 Muzzle Flash (+Z)</option>
+                <option value="energy-aura">🔮 Energy / Magic Aura</option>
+                <option value="thruster">🚀 Thruster Exhaust (+Z)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label class="field-label" for="vfx-target-select">Attach to Socket / Node</label>
+              <select id="vfx-target-select" class="select-input"></select>
+            </div>
+            <button id="btn-add-vfx" class="btn btn-primary" type="button">
+              + Attach VFX Emitter
+            </button>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-title">ACTIVE VFX EMITTERS</div>
+            <div id="vfx-emitter-list" class="vfx-emitter-list"></div>
+          </section>
+        </div>
+
+        <!-- TAB 4: Validation & Unity / Unreal Engine Exporter -->
+        <div id="tab-export" class="tab-pane">
+          <section class="panel-section">
+            <div class="section-header-inline">
+              <div class="section-title">ENGINE VALIDATION</div>
+              <span id="validation-badge" class="badge badge-ok">READY</span>
+            </div>
+            <div id="validation-list" class="validation-list"></div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-title">EXPORT TO UNITY / UNREAL</div>
+
+            <div class="control-group">
+              <label class="field-label" for="export-target">Target Engine Preset</label>
+              <select id="export-target" class="select-input">
+                <option value="unreal">Unreal Engine 5 (SM_, M_, UBX_, Interchange)</option>
+                <option value="unity">Unity (URP/HDRP, Mat_, Col_, 1m Scale)</option>
+                <option value="raw">Raw glTF / Three.js</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="export-format">File Format</label>
+              <select id="export-format" class="select-input">
+                <option value="glb">GLB (Single Binary - Recommended)</option>
+                <option value="gltf">glTF + .bin + .png (Separate Files)</option>
+                <option value="obj">OBJ + MTL (Static Mesh Fallback)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="export-forward">Forward Axis Orientation</label>
+              <select id="export-forward" class="select-input">
+                <option value="gltf-z-forward">+Z Forward (glTF / Unity / UE5 Standard)</option>
+                <option value="unreal-x-forward">+X Forward (-90&deg; Yaw Baked)</option>
+              </select>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="export-naming" checked />
+              <span>Apply Engine Prefixes (SM_ / M_ / Mat_)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="export-colliders" checked />
+              <span>Include Custom Collision Hulls</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="export-uv1" checked />
+              <span>Generate Lightmap UV1 (TEXCOORD_1)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="export-vfx-json" checked />
+              <span>Export Companion .vfx.json Blueprint</span>
+            </label>
+
+            <button id="btn-export" class="btn btn-primary" type="button">
+              Export Asset (.glb)
+            </button>
+            <div id="export-status" class="export-status"></div>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

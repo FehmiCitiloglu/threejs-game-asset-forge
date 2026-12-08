@@ -1,0 +1,58 @@
+{
+  "assetId": "scifi-crate",
+  "updatedAt": "2026-12-08T12:13:21.846Z",
+  "nodeTransforms": {},
+  "addedNodes": [],
+  "deletedNodes": [],
+  "materialOverrides": {},
+  "customAnimations": [],
+  "vfxEmitters": [
+    {
+      "id": "vfx_mxenst1n_1",
+      "targetNode": "SOCKET_FrontLatch",
+      "name": "VFX_Fire_1",
+      "preset": "fire",
+      "enabled": true,
+      "rate": 45,
+      "lifetime": 0.85,
+      "speed": 0.9,
+      "spread": 0.32,
+      "sizeStart": 0.22,
+      "sizeEnd": 0.04,
+      "colorStart": "#fde047",
+      "colorEnd": "#ef4444",
+      "gravity": 1.4,
+      "direction": "local-y",
+      "blending": "additive"
+    },
+    {
+      "id": "vfx_mxenu84s_2",
+      "targetNode": "SOCKET_TopStack",
+      "name": "VFX_Smoke_2",
+      "preset": "smoke",
+      "enabled": true,
+      "rate": 22,
+      "lifetime": 1.9,
+      "speed": 0.55,
+      "spread": 0.38,
+      "sizeStart": 0.16,
+      "sizeEnd": 0.52,
+      "colorStart": "#94a3b8",
+      "colorEnd": "#1e293b",
+      "gravity": 0.45,
+      "direction": "local-y",
+      "blending": "normal"
+    }
+  ],
+  "params": {
+    "width": 1.2,
+    "height": 0.85,
+    "depth": 0.9,
+    "ribCount": 4,
+    "bodyColor": "#334155",
+    "frameColor": "#1e293b",
+    "emissiveColor": "#38bdf8",
+    "wearAmount": 0.4,
+    "includeCollider": true
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "threejs-game-asset-forge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Procedural Three.js game asset authoring studio with Unity & Unreal Engine export pipeline",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "export": "tsx scripts/export-cli.ts",
+    "export:unity": "tsx scripts/export-cli.ts --target unity",
+    "export:unreal": "tsx scripts/export-cli.ts --target unreal",
+    "export:all": "tsx scripts/export-cli.ts --target both",
+    "validate": "tsx scripts/export-cli.ts --validate-only"
+  },
+  "dependencies": {
+    "lil-gui": "^0.20.0",
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "@types/three": "^0.174.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0"
+  }
+}
